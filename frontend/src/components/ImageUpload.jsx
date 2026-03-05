@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { Upload, Image as ImageIcon, X } from 'lucide-react';
+import { Upload, Image as ImageIcon, X, AlertCircle } from 'lucide-react';
+
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
+const ALLOWED_EXTENSIONS = /\.(jpg|jpeg|png)$/i;
 
 const ImageUpload = ({ onUpload, isAnalyzing, onClear }) => {
   const [dragActive, setDragActive] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [fileError, setFileError] = useState(null);
 
   const handleDrag = (e) => {
     e.preventDefault();
@@ -33,10 +37,11 @@ const ImageUpload = ({ onUpload, isAnalyzing, onClear }) => {
   };
 
   const handleFile = (file) => {
-    if (!file.type.match('image.*')) {
-      alert('Please upload an image file');
+    if (!ALLOWED_TYPES.includes(file.type) || !ALLOWED_EXTENSIONS.test(file.name)) {
+      setFileError(`"${file.name}" is not supported. Please upload a PNG, JPG or JPEG file.`);
       return;
     }
+    setFileError(null);
 
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -49,6 +54,7 @@ const ImageUpload = ({ onUpload, isAnalyzing, onClear }) => {
 
   const handleClear = () => {
     setPreview(null);
+    setFileError(null);
     if (onClear) {
       onClear();
     }
@@ -120,6 +126,12 @@ const ImageUpload = ({ onUpload, isAnalyzing, onClear }) => {
           </label>
         )}
       </div>
+      {fileError && (
+        <div className="flex items-start space-x-2 mt-3 text-red-700 bg-red-50 border border-red-200 rounded-md px-4 py-3">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <p className="text-sm">{fileError}</p>
+        </div>
+      )}
     </div>
   );
 };

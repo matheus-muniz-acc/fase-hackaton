@@ -5,32 +5,50 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-const STRIDE_PROMPT = `You are a cybersecurity expert specializing in threat modeling using the STRIDE methodology. 
+const STRIDE_PROMPT = `You are a cybersecurity expert specializing in threat modeling using the STRIDE methodology.
 
-Analyze this software architecture diagram and identify potential security threats according to STRIDE:
-- Spoofing: Identity impersonation threats
-- Tampering: Data or process manipulation threats
-- Repudiation: Denial of action threats
-- Information Disclosure: Unauthorized data access threats
-- Denial of Service: Service availability threats
-- Elevation of Privilege: Unauthorized privilege gain threats
+Start by carefully examining this software architecture diagram. Before identifying threats, observe:
+- The type of architecture (e.g. microservices, monolith, serverless, IoT, data pipeline)
+- The deployment environment and cloud provider (if visible)
+- All components, services, and systems present
+- Data flows and communication protocols between components
+- Trust boundaries and network zones
+- External entities (users, third-party services) interacting with the system
+- Sensitive assets such as databases, secret stores, or critical services
 
-For each threat category, provide:
-1. Specific threats identified in the diagram
-2. Affected components or data flows
-3. Severity level (High, Medium, Low)
-4. Recommended mitigations
+Using everything you observe, identify concrete and realistic security threats specific to THIS architecture according to STRIDE:
+- Spoofing: Identity impersonation threats against the actual external entities and services in the diagram
+- Tampering: Data or process manipulation threats affecting the visible data flows and components
+- Repudiation: Denial of action threats, especially involving sensitive operations or critical assets
+- Information Disclosure: Unauthorized access to sensitive data stores or internal components visible in the diagram
+- Denial of Service: Availability threats targeting the architecture's key services and entry points
+- Elevation of Privilege: Privilege escalation paths through the identified components and trust boundaries
+
+For each threat:
+1. Reference the actual component names and data flows from the diagram
+2. Explain why this specific architecture is vulnerable to this threat
+3. Assign a severity level (High, Medium, Low)
+4. Recommend a mitigation tailored to the technologies and patterns observed
 
 Return your analysis in the following JSON format:
 {
-  "summary": "Brief overview of the architecture and main security concerns",
+  "summary": "Brief overview of the observed architecture and its main security concerns",
+  "architectureContext": {
+    "architectureType": "identified architecture style",
+    "deploymentEnvironment": "identified cloud/on-premises environment",
+    "components": ["list of identified components"],
+    "technologies": ["list of identified technologies and protocols"],
+    "trustBoundaries": ["identified trust boundaries or network zones"],
+    "externalEntities": ["external users or systems"],
+    "sensitiveAssets": ["sensitive data stores or critical services"]
+  },
   "threats": [
     {
       "category": "Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege",
-      "threat": "Description of the specific threat",
+      "threat": "Description of the specific threat referencing actual components from the diagram",
       "affectedComponents": ["component1", "component2"],
       "severity": "High|Medium|Low",
-      "mitigation": "Recommended security control or mitigation"
+      "mitigation": "Recommended security control tailored to this architecture"
     }
   ]
 }`;
@@ -51,9 +69,7 @@ async function analyzeArchitectureDiagram(imagePath) {
             { type: "text", text: STRIDE_PROMPT },
             {
               type: "image_url",
-              image_url: {
-                url: `data:${mimeType};base64,${base64Image}`
-              }
+              image_url: { url: `data:${mimeType};base64,${base64Image}` }
             }
           ]
         }
@@ -63,14 +79,15 @@ async function analyzeArchitectureDiagram(imagePath) {
     });
 
     const analysisText = response.choices[0].message.content;
-    
+
     const jsonMatch = analysisText.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]);
     }
-    
+
     return {
       summary: "Analysis completed",
+      architectureContext: {},
       threats: [],
       rawResponse: analysisText
     };

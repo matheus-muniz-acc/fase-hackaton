@@ -1,5 +1,5 @@
-import React from 'react';
-import { Shield, AlertTriangle, AlertCircle, Info } from 'lucide-react';
+import React, { useState } from 'react';
+import { Shield, AlertTriangle, AlertCircle, Info, ChevronDown, ChevronUp, Cpu } from 'lucide-react';
 
 const severityConfig = {
   High: {
@@ -80,6 +80,65 @@ const ThreatCard = ({ threat }) => {
   );
 };
 
+const ArchitectureContext = ({ context }) => {
+  const [expanded, setExpanded] = useState(false);
+  if (!context || Object.keys(context).length === 0) return null;
+
+  const fields = [
+    { key: 'architectureType', label: 'Architecture Type' },
+    { key: 'deploymentEnvironment', label: 'Deployment' },
+    { key: 'technologies', label: 'Technologies' },
+    { key: 'components', label: 'Components' },
+    { key: 'externalEntities', label: 'External Entities' },
+    { key: 'trustBoundaries', label: 'Trust Boundaries' },
+    { key: 'sensitiveAssets', label: 'Sensitive Assets' },
+    { key: 'dataFlows', label: 'Data Flows' },
+  ];
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+      <button
+        className="w-full flex items-center justify-between px-5 py-4 text-left"
+        onClick={() => setExpanded(e => !e)}
+      >
+        <div className="flex items-center space-x-2">
+          <Cpu className="w-5 h-5 text-indigo-500" />
+          <span className="font-semibold text-gray-700">Architecture Reconnaissance</span>
+          <span className="text-xs text-gray-400 font-normal ml-1">
+            — used to tailor the STRIDE prompt
+          </span>
+        </div>
+        {expanded ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+      </button>
+
+      {expanded && (
+        <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-gray-100 pt-4">
+          {fields.map(({ key, label }) => {
+            const value = context[key];
+            if (!value || (Array.isArray(value) && value.length === 0)) return null;
+            return (
+              <div key={key}>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+                {Array.isArray(value) ? (
+                  <div className="flex flex-wrap gap-1">
+                    {value.map((item, i) => (
+                      <span key={i} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-xs rounded-full">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-700">{value}</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AnalysisReport = ({ analysis }) => {
   if (!analysis) return null;
 
@@ -121,6 +180,8 @@ const AnalysisReport = ({ analysis }) => {
           </div>
         </div>
       </div>
+
+      <ArchitectureContext context={analysis.architectureContext} />
 
       <div className="space-y-6">
         {Object.entries(strideCategories).map(([category, info]) => {
